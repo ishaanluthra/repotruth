@@ -17,6 +17,8 @@ Output: a **0–100 truth score**, every finding with file:line, a copy-paste fi
 a ready-to-paste prompt for your AI agent, and a live README badge. Deterministic
 static analysis — no LLM, no API key, nothing stored.
 
+![RepoTruth — paste a repo URL, get a truth score](assets/preview.png)
+
 ## Try it
 
 **Web (no install):** paste any public GitHub repo URL on the RepoTruth home page —

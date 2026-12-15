@@ -20,7 +20,7 @@ function shouldFetch(path: string): boolean {
   if (/^(AGENTS|CLAUDE|GEMINI|COPILOT|README)(\..*)?$/i.test(base)) return true;
   if (/\.(md|mdx)$/i.test(path) && (path.startsWith("docs/") || path.startsWith(".github/"))) return true;
   if (path === "package.json" || path.endsWith("/package.json")) return true;
-  if (/(^|\/)\.env(\.(example|sample|template))?$/.test(path) && !path.endsWith(".local")) return true;
+  if (/(^|\/)\.env\.(example|sample|template)$/.test(path)) return true; // never fetch a real .env
   if (/\.(ts|tsx|js|jsx|mjs|cjs|py)$/i.test(path)) return true;
   if (path === ".cursorrules") return true;
   return false;
