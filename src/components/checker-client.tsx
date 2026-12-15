@@ -76,6 +76,14 @@ export function CheckerClient() {
               <Button type="button" variant="outline" disabled={loading} onClick={() => void runCheck({ demo: true })}>
                 Try the broken demo repo
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={loading}
+                onClick={() => void runCheck({ url: "https://github.com/ishaanluthra/repotruth" })}
+              >
+                Check RepoTruth itself
+              </Button>
             </div>
           </form>
         </CardContent>

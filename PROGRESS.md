@@ -40,8 +40,9 @@ synthesis in `reports/Developer tool gaps 2026.md`.
 - [ ] Push to GitHub (public, MIT) + deploy web app to Vercel; point badge snippet at the real domain
 - [ ] `GITHUB_TOKEN` in Vercel env (5,000 req/hr) — current unauth limit is 60/hr/IP
 - [ ] Launch: Show HN + r/programming + X thread with a before/after report card; Product Hunt later
-- [ ] GitHub Action (`action.yml`) posting the score as a PR comment — the CLI-lane distribution we skipped
-- [ ] Compile CLI to plain JS for `npx repotruth` (today: `npx tsx cli/index.ts` from a clone)
+- [x] GitHub Action (`.github/actions/repotruth`) posting/updating the score as a PR comment; self-dogfood workflow in `.github/workflows/repotruth.yml`
+- [x] Compile CLI to plain JS (`dist/cli.mjs` via esbuild, `prepare` builds on git-install) — `npx -y github:ishaanluthra/repotruth` works today; npmjs publish pending maintainer login
+- [x] OG/social card (`app/opengraph-image.tsx`) + launch kit (`LAUNCH.md`)
 - [ ] v2 checks: cross-file conflicts (AGENTS says yarn, README says npm), stale-by-git-history age per claim, Makefile/justfile targets, monorepo/pnpm-workspace `package.json`s
 - [ ] v2 growth: hosted history per repo (score-over-time graph), weekly drift digest Action, team dashboard — the hosted-state moat
 

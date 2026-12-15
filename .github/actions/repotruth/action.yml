@@ -1,0 +1,48 @@
+name: "RepoTruth"
+description: "Checks AGENTS.md/CLAUDE.md/README/docs claims (paths, scripts, env vars, versions) against the code and comments the truth score on the PR."
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  github-token:
+    description: "Token used to comment on the PR"
+    required: true
+    default: ${{ github.token }}
+  fail-on-error:
+    description: "Fail the check when stale claims (errors) are found"
+    required: false
+    default: "false"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run RepoTruth
+      shell: bash
+      run: |
+        node "${{ github.action_path }}/../../../dist/cli.mjs" --markdown . > /tmp/repotruth-report.md || true
+        cat /tmp/repotruth-report.md
+    - name: Comment on PR
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs');
+          const body = fs.readFileSync('/tmp/repotruth-report.md', 'utf8').trim();
+          if (!body) { core.info('RepoTruth produced no report'); return; }
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number,
+          });
+          const marker = '<!-- repotruth -->';
+          const existing = comments.find((c) => c.body && c.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({ owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body });
+          } else {
+            await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body });
+          }
+    - name: Fail on errors
+      if: inputs.fail-on-error == 'true'
+      shell: bash
+      run: |
+        node "${{ github.action_path }}/../../../dist/cli.mjs" . > /dev/null || { echo "::error::RepoTruth found stale claims"; exit 1; }

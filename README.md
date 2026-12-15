@@ -8,9 +8,9 @@ that the map doesn't match the territory. RepoTruth verifies every claim that ca
 verified:
 
 - 📁 **Dead paths** — files/dirs referenced in agent files & docs that no longer exist (with did-you-mean fixes)
-- 🛠️ **Dead scripts** — `npm run buidl` when the script is `build`
+- 🛠️ **Dead scripts** — `npm run buidl` when the script is `build` <!-- repotruth:ignore -->
 - 🔑 **Env drift** — vars the code reads (`process.env.X`) vs `.env.example` vs docs — the check other linters skip
-- 📌 **Version drift** — "Node 16" / "React 17" claims vs `package.json`
+- 📌 **Version drift** — "Node 16" / "React 17" claims vs `package.json` <!-- repotruth:ignore -->
 - 🧭 **Missing agent map** — repos with no `AGENTS.md`/`CLAUDE.md` at all
 
 Output: a **0–100 truth score**, every finding with file:line, a copy-paste fix patch,
@@ -29,9 +29,17 @@ or hit *"Try the broken demo repo"* to see a report instantly.
 **CLI (local folder):**
 
 ```bash
-npx tsx cli/index.ts /path/to/repo          # human report, exit 1 on errors
-npx tsx cli/index.ts . --json               # machine-readable
-npx tsx cli/index.ts . --max-warnings 0     # CI-strict
+npx -y github:ishaanluthra/repotruth /path/to/repo   # no install (npm publish coming)
+repotruth . --json                                    # after `npm i -g repotruth`
+repotruth . --max-warnings 0                          # CI-strict
+# from a clone, without building:
+npx tsx cli/index.ts /path/to/repo
+```
+
+**GitHub Action** — comment the score on every PR (copy [`.github/workflows/repotruth.yml`](.github/workflows/repotruth.yml) into your repo):
+
+```yaml
+- uses: ishaanluthra/repotruth/.github/actions/repotruth@main
 ```
 
 **Badge for your README:** after checking a repo, copy the badge snippet, or use

@@ -1,0 +1,16 @@
+# Dogfood: RepoTruth checks its own PRs. Copy this file into your repo
+# (and swap the `uses:` line for ishaanluthra/repotruth/.github/actions/repotruth@main).
+name: RepoTruth
+
+on:
+  pull_request:
+
+permissions:
+  pull-requests: write
+
+jobs:
+  repotruth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/repotruth

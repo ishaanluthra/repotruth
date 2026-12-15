@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/checker.test.ts"
+    "test": "node --test tests/checker.test.ts",
+    "build:cli": "esbuild cli/index.ts --bundle --platform=node --format=esm --outfile=dist/cli.mjs",
+    "prepare": "npm run build:cli"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -25,6 +27,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
@@ -34,6 +37,9 @@
   "description": "Web-first repo truth checker: verifies paths, scripts, env vars and versions claimed in AGENTS.md/CLAUDE.md/README/docs against the code itself.",
   "license": "MIT",
   "bin": {
-    "repotruth": "cli/index.ts"
-  }
+    "repotruth": "dist/cli.mjs"
+  },
+  "files": [
+    "dist"
+  ]
 }

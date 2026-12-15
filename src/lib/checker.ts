@@ -7,6 +7,8 @@ export interface RepoSnapshot {
   /** every path in the repo (for existence checks), even if content wasn't fetched */
   fileList: string[];
   label?: string;
+  /** true when content fetching was capped (large repo) — disclosed in the report */
+  sampled?: boolean;
 }
 
 export type Severity = "error" | "warning" | "info";
@@ -97,6 +99,11 @@ function didYouMean(token: string, fileList: string[]): string | undefined {
   return near ? fileList.find((f) => (f.split("/").pop() ?? f) === near) : undefined;
 }
 
+const KNOWN_FILE_EXT = /\.(md|mdx|json|ts|tsx|js|jsx|mjs|cjs|py|ya?ml|toml|txt|html?|css|sh|lock|mod)$/i;
+// Generic filenames mentioned as a *category* ("AGENTS.md, CLAUDE.md, …") are not
+// claims that this specific repo has them — only directory-qualified paths are.
+const GENERIC_BARE_NAMES = new Set(["AGENTS.md", "CLAUDE.md", "GEMINI.md", "COPILOT.md", "README.md", "package.json", "LICENSE"]);
+
 function isPathLike(token: string): boolean {
   const t = token.trim();
   if (!t || /\s/.test(t)) return false;
@@ -106,7 +113,9 @@ function isPathLike(token: string): boolean {
   if (t === ".env" || t.startsWith("node_modules/") || t.startsWith("process.")) return false; // gitignored / generated / code refs are not repo paths
   if (/^[A-Z_][A-Z0-9_]*$/.test(t)) return false; // env var names
   if (t.includes("/")) return /^[a-zA-Z0-9_.\-/]+$/.test(t);
-  return /\.[a-z]{1,6}$/i.test(t) && /^[a-zA-Z0-9_.\-]+$/.test(t); // bare filename w/ extension
+  if (GENERIC_BARE_NAMES.has(t)) return false;
+  // bare filename: known file extension only (rejects Finding.check-style member refs)
+  return KNOWN_FILE_EXT.test(t) && /^[a-zA-Z0-9_.\-]+$/.test(t);
 }
 
 export function checkRepo(snapshot: RepoSnapshot): Report {
@@ -116,7 +125,10 @@ export function checkRepo(snapshot: RepoSnapshot): Report {
   const add = (f: Omit<Finding, "id">) => findings.push({ ...f, id: `f${++seq}` });
 
   const docPaths = Object.keys(files).filter(DOC_FILE).sort();
-  const codePaths = Object.keys(files).filter(CODE_FILE).sort();
+  const codePaths = Object.keys(files)
+    .filter(CODE_FILE)
+    .filter((p) => !/(^|\/)tests?\//.test(p) && !/\.(test|spec)\.[^.]+$/.test(p) && !/(^|\/)fixtures?\//.test(p) && !/(^|\/)demo\.[^.]+$/.test(p))
+    .sort();
 
   // ---- package.json (root) ----
   let scripts: string[] = [];
@@ -143,11 +155,18 @@ export function checkRepo(snapshot: RepoSnapshot): Report {
     }
   }
 
+  const isIgnoredLine = (content: string, index: number) => {
+    const start = content.lastIndexOf("\n", index) + 1;
+    const end = content.indexOf("\n", index);
+    return content.slice(start, end === -1 ? undefined : end).includes("repotruth:ignore");
+  };
+
   // ---- dead paths + dead scripts (in docs) ----
   for (const file of docPaths) {
     const content = files[file];
     // paths in backticks
     for (const match of content.matchAll(/`([^`\n]+)`/g)) {
+      if (isIgnoredLine(content, match.index ?? 0)) continue;
       const raw = match[1].trim().replace(/[:;,.]+$/, "");
       if (!isPathLike(raw)) continue;
       // file -> function() form: only check the path part
@@ -165,6 +184,7 @@ export function checkRepo(snapshot: RepoSnapshot): Report {
     // scripts: npm run X / pnpm run X / yarn run X / bun run X
     if (scripts.length > 0) {
       for (const match of content.matchAll(/\b(?:npm|pnpm|yarn|bun)\s+run\s+([a-zA-Z0-9:_.\-]+)/g)) {
+        if (isIgnoredLine(content, match.index ?? 0)) continue;
         const script = match[1];
         if (!scripts.includes(script)) {
           const sug = closest(script, scripts);
@@ -179,6 +199,7 @@ export function checkRepo(snapshot: RepoSnapshot): Report {
     // version drift: Node major
     if (enginesNodeMajor !== undefined) {
       for (const match of content.matchAll(/\bnode(?:\.js)?\s*(?:v|version)?\s*(\d{1,2})(?:\.\d+)?/gi)) {
+        if (isIgnoredLine(content, match.index ?? 0)) continue;
         const claimed = parseInt(match[1], 10);
         if (claimed !== enginesNodeMajor) {
           add({
@@ -191,6 +212,7 @@ export function checkRepo(snapshot: RepoSnapshot): Report {
     }
     if (reactMajor !== undefined) {
       for (const match of content.matchAll(/\breact\s+(\d{1,2})\b/gi)) {
+        if (isIgnoredLine(content, match.index ?? 0)) continue;
         const claimed = parseInt(match[1], 10);
         if (claimed !== reactMajor) {
           add({
@@ -253,6 +275,12 @@ export function checkRepo(snapshot: RepoSnapshot): Report {
   }
 
   // ---- hygiene ----
+  if (snapshot.sampled) {
+    add({
+      check: "hygiene", severity: "info", file: "(repo root)",
+      message: "Large repo: content was sampled (first files fetched from the tree), so env-var usage in unscanned files may be missed. Path/script existence checks still cover the full tree.",
+    });
+  }
   const hasAgentFile = fileList.some((f) => /(^|\/)(AGENTS|CLAUDE|GEMINI|COPILOT)\.md$/i.test(f)) || fileList.includes(".cursorrules");
   if (!hasAgentFile) {
     add({

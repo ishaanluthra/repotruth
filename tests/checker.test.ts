@@ -45,6 +45,29 @@ test("non-claim markdown and gitignored paths are not flagged", () => {
   assert.equal(report.summary.errors, 0);
 });
 
+test("generic filename mentions, member refs, examples and fake test env vars are not flagged", () => {
+  const report = checkRepo({
+    fileList: ["README.md", "package.json", ".env.example", "src/index.ts", "tests/x.test.ts"],
+    files: {
+      "README.md": [
+        "Works with `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` files.",
+        "E.g. the dead script `npm run buidl` <!-- repotruth:ignore -->",
+        "Types like `Finding.check` are code, not paths.",
+      ].join("\n"),
+      "package.json": JSON.stringify({ scripts: { dev: "x" } }),
+      ".env.example": "REAL_KEY=",
+      "src/index.ts": "export const k = process.env.REAL_KEY; export const f = process.env.FAKE_IN_PROD;",
+      "tests/x.test.ts": "process.env.ONLY_IN_TESTS; process.env.FAKE_IN_PROD;",
+    },
+  });
+  // FAKE_IN_PROD appears in real code too, so exactly one env error (for it), none for ONLY_IN_TESTS
+  const envErrors = report.findings.filter((f) => f.check === "env" && f.severity === "error");
+  assert.equal(envErrors.length, 1);
+  assert.ok(envErrors[0].message.includes("FAKE_IN_PROD"));
+  assert.equal(report.findings.filter((f) => f.check === "paths").length, 0);
+  assert.equal(report.findings.filter((f) => f.check === "scripts").length, 0);
+});
+
 test("missing .env.example warns once instead of erroring per key", () => {
   const report = checkRepo({
     fileList: ["src/index.ts"],

@@ -79,5 +79,6 @@ export async function fetchRepoSnapshot(ownerRepo: string): Promise<RepoSnapshot
     })
   );
 
-  return { files, fileList, label: `${owner}/${repo}` };
+  const candidates = entries.filter((e) => shouldFetch(e.path) && (e.size ?? 0) <= MAX_BYTES).length;
+  return { files, fileList, label: `${owner}/${repo}`, sampled: candidates > MAX_CONTENT_FILES };
 }
