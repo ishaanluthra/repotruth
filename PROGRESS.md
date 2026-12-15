@@ -1,6 +1,10 @@
 # RepoTruth — progress & roadmap
 
-## Status: weekend MVP built ✅ (2026-12-15)
+## Status: weekend MVP built ✅ + deployed ✅ (2026-12-15)
+
+- GitHub: https://github.com/ishaanluthra/repotruth (public, CI green)
+- Live site: https://project1-seven-blush.vercel.app (Vercel project `repotruth`, deployment protection DISABLED for public access; verified home/demo/badge unauthenticated)
+- Note: `repotruth.vercel.app` is taken by an unrelated project; Vercel Git auto-deploy is not linked yet (needs GitHub login connection in Vercel dashboard) — redeploy with `npx vercel deploy --prod` or connect the repo there.
 
 | Piece | State |
 |---|---|

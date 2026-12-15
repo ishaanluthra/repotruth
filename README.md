@@ -19,6 +19,8 @@ static analysis — no LLM, no API key, nothing stored.
 
 ![RepoTruth — paste a repo URL, get a truth score](assets/preview.png)
 
+**Live demo:** https://project1-seven-blush.vercel.app
+
 ## Try it
 
 **Web (no install):** paste any public GitHub repo URL on the RepoTruth home page —
